@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171522">
+<title>Калькулятор архитектурных масштабов</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font-family:inherit}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
+body{
+  background:#171522;color:#F1F0F7;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;line-height:1.45;
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);
+}
+.app{max-width:480px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+
+/* Header */
+.header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+.brand p{margin:2px 0 0;font-size:13px;color:#A6A1B5}
+.info-btn{
+  flex:0 0 auto;width:36px;height:36px;border-radius:50%;
+  background:#282438;color:#A78BFA;border:1px solid #37314D;
+  font-size:17px;font-weight:700;line-height:1;cursor:pointer;
+  display:grid;place-items:center;
+}
+.info-btn:active{background:#37314D}
+
+/* Modes */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.mode{
+  padding:12px 8px;border-radius:12px;border:1px solid transparent;
+  background:#282438;color:#A6A1B5;font-size:13px;font-weight:600;
+  cursor:pointer;text-align:center;transition:background .15s,color .15s;
+}
+.mode.active{background:#8B5CF6;color:#F1F0F7;border-color:#8B5CF6}
+.mode:active{transform:scale(.98)}
+
+/* Cards */
+.card{background:#282438;border-radius:16px;padding:16px;margin-bottom:12px}
+
+/* Fields */
+.field{margin-bottom:14px}
+.field:last-child{margin-bottom:0}
+.label{display:block;font-size:13px;color:#A6A1B5;margin-bottom:7px}
+.row{display:flex;gap:8px;align-items:stretch}
+.grow{flex:1;min-width:0}
+.input-wrap{position:relative}
+.input-wrap input{
+  width:100%;height:52px;border-radius:12px;border:1px solid transparent;
+  background:#211E30;color:#F1F0F7;font-size:17px;padding:0 42px 0 14px;
+  outline:none;
+}
+.input-wrap input:focus{border-color:#A78BFA}
+.input-wrap input::placeholder{color:#6B6580}
+.clear{
+  position:absolute;right:7px;top:50%;transform:translateY(-50%);
+  width:30px;height:30px;border-radius:50%;border:none;background:#282438;
+  color:#A6A1B5;font-size:14px;line-height:1;cursor:pointer;
+}
+.clear:active{background:#37314D}
+.sel{position:relative;flex:0 0 auto}
+.sel select{
+  appearance:none;-webkit-appearance:none;height:52px;border-radius:12px;
+  border:1px solid transparent;background:#211E30;color:#A78BFA;
+  font-size:16px;padding:0 28px 0 12px;outline:none;cursor:pointer;
+}
+.sel::after{content:"▾";position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  color:#A6A1B5;font-size:11px;pointer-events:none}
+.grow.sel select{width:100%}
+.custom{
+  display:flex;align-items:center;height:52px;border-radius:12px;
+  background:#211E30;border:1px solid transparent;flex:0 0 118px;padding-left:12px;
+}
+.custom:focus-within{border-color:#A78BFA}
+.custom span{color:#A6A1B5;font-size:16px;flex:0 0 auto}
+.custom input{
+  width:100%;height:100%;background:transparent;border:none;outline:none;
+  color:#F1F0F7;font-size:17px;padding:0 10px 0 4px;min-width:0;
+}
+.err{margin:6px 0 0;font-size:13px;color:#F87171}
+
+/* Result */
+.result{position:relative;text-align:center;padding:22px 16px 18px;cursor:pointer}
+.result:active{background:#2F2A42}
+.copy-btn{
+  position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;
+  border:none;background:rgba(167,139,250,.14);color:#A78BFA;cursor:pointer;
+  display:grid;place-items:center;padding:0;
+}
+.big{display:flex;align-items:baseline;justify-content:center;gap:8px;flex-wrap:wrap}
+#resNum{font-size:clamp(38px,13vw,52px);font-weight:700;line-height:1.1;word-break:break-all}
+#resUnit{font-size:22px;font-weight:600;color:#A78BFA}
+.alt{margin:8px 0 0;font-size:14px;color:#A6A1B5}
+.formula{margin:10px 0 0;font-size:13px;color:#A6A1B5;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-word}
+.hint{margin:10px 0 0;font-size:12px;color:#6B6580}
+.hint.ok{color:#A78BFA;font-weight:600}
+
+/* Settings */
+.settings{padding:0;overflow:hidden}
+.set-head{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  background:transparent;border:none;color:#F1F0F7;font-size:15px;font-weight:600;
+  padding:15px 16px;cursor:pointer;
+}
+.set-head .chev{color:#A78BFA;font-size:14px;transition:transform .15s}
+.set-body{padding:0 16px 16px}
+.set-row{margin-bottom:14px}
+.set-row:last-child{margin-bottom:0}
+.set-row>span,.set-row>.set-lab{display:block;font-size:13px;color:#A6A1B5;margin-bottom:7px}
+.set-flex{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.set-flex .set-lab{margin-bottom:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{
+  flex:1 1 0;min-width:34px;padding:9px 4px;border-radius:9px;border:none;
+  background:#211E30;color:#A6A1B5;font-size:14px;font-weight:600;cursor:pointer;
+}
+.seg button.active{background:#8B5CF6;color:#F1F0F7}
+.switch{position:relative;display:inline-block;flex:0 0 auto}
+.switch input{position:absolute;opacity:0;width:0;height:0}
+.track{
+  display:block;width:46px;height:27px;border-radius:999px;background:#211E30;
+  position:relative;cursor:pointer;transition:background .15s;
+}
+.track::after{
+  content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+  background:#A6A1B5;transition:transform .15s,background .15s;
+}
+.switch input:checked+.track{background:rgba(139,92,246,.35)}
+.switch input:checked+.track::after{transform:translateX(19px);background:#A78BFA}
+
+/* Modal */
+.overlay{
+  position:fixed;inset:0;background:rgba(10,8,18,.72);z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:20px;
+  padding-top:calc(20px + env(safe-area-inset-top));padding-bottom:calc(20px + env(safe-area-inset-bottom));
+}
+.modal{
+  position:relative;background:#282438;border-radius:16px;padding:20px;
+  width:100%;max-width:360px;max-height:85vh;overflow:auto;
+  border:1px solid #37314D;
+}
+.modal h2{margin:0 0 12px;font-size:17px}
+.modal ol{margin:0;padding-left:20px}
+.modal li{font-size:14px;color:#F1F0F7;margin-bottom:7px}
+.modal li::marker{color:#A78BFA;font-weight:700}
+.author{margin-top:14px;padding-top:12px;border-top:1px solid #37314D}
+.author p{margin:0 0 6px;font-size:13px;color:#A6A1B5;line-height:1.5}
+.author p:first-child{font-size:14px;color:#F1F0F7;font-weight:600}
+.author p:last-child{margin-bottom:0}
+.author a{color:#A78BFA;font-weight:600;text-decoration:none}
+.author a:active{text-decoration:underline}
+.modal-close{
+  position:absolute;top:10px;right:10px;width:32px;height:32px;border-radius:9px;
+  border:none;background:#211E30;color:#A6A1B5;font-size:15px;cursor:pointer;
+}
+.modal-close:active{background:#37314D}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="brand">
+      <h1>Калькулятор масштабов</h1>
+      <p>Чертёж ↔ реальность</p>
+    </div>
+    <button type="button" class="info-btn" id="infoBtn" aria-label="Инструкция">?</button>
+  </header>
+
+  <nav class="modes" aria-label="Режим расчёта">
+    <button type="button" class="mode active" data-mode="1">Чертёж → Реальность</button>
+    <button type="button" class="mode" data-mode="2">Реальность → Чертёж</button>
+    <button type="button" class="mode" data-mode="3">Смена масштаба</button>
+    <button type="button" class="mode" data-mode="4">Определить масштаб</button>
+  </nav>
+
+  <section class="card">
+    <div class="field" id="f-draw">
+      <label class="label" for="in-draw" id="l-draw">Размер на чертеже</label>
+      <div class="row">
+        <div class="input-wrap grow">
+          <input type="text" id="in-draw" inputmode="decimal" autocomplete="off" placeholder="Например, 35">
+          <button type="button" class="clear" data-for="in-draw" aria-label="Очистить" hidden>✕</button>
+        </div>
+        <div class="sel">
+          <select id="u-draw" aria-label="Единица измерения размера на чертеже">
+            <option value="mm">мм</option><option value="cm">см</option><option value="m">м</option>
+          </select>
+        </div>
+      </div>
+      <p class="err" id="e-draw" hidden></p>
+    </div>
+
+    <div class="field" id="f-real" hidden>
+      <label class="label" for="in-real" id="l-real">Реальный размер</label>
+      <div class="row">
+        <div class="input-wrap grow">
+          <input type="text" id="in-real" inputmode="decimal" autocomplete="off" placeholder="Например, 3,5">
+          <button type="button" class="clear" data-for="in-real" aria-label="Очистить" hidden>✕</button>
+        </div>
+        <div class="sel">
+          <select id="u-real" aria-label="Единица измерения реального размера">
+            <option value="mm">мм</option><option value="cm">см</option><option value="m">м</option>
+          </select>
+        </div>
+      </div>
+      <p class="err" id="e-real" hidden></p>
+    </div>
+
+    <div class="field" id="f-scale1">
+      <label class="label" for="s1" id="l-scale1">Масштаб</label>
+      <div class="row">
+        <div class="sel grow">
+          <select id="s1" aria-label="Масштаб"></select>
+        </div>
+        <div class="custom" id="s1c-wrap" hidden>
+          <span>1:</span>
+          <input type="text" id="s1c" inputmode="decimal" autocomplete="off" placeholder="37,5" aria-label="Знаменатель масштаба">
+        </div>
+      </div>
+      <p class="err" id="e-scale1" hidden></p>
+    </div>
+
+    <div class="field" id="f-scale2" hidden>
+      <label class="label" for="s2" id="l-scale2">Новый масштаб</label>
+      <div class="row">
+        <div class="sel grow">
+          <select id="s2" aria-label="Новый масштаб"></select>
+        </div>
+        <div class="custom" id="s2c-wrap" hidden>
+          <span>1:</span>
+          <input type="text" id="s2c" inputmode="decimal" autocomplete="off" placeholder="37,5" aria-label="Знаменатель нового масштаба">
+        </div>
+      </div>
+      <p class="err" id="e-scale2" hidden></p>
+    </div>
+  </section>
+
+  <section class="card result" id="resultCard" hidden>
+    <button type="button" class="copy-btn" id="copyBtn" aria-label="Копировать результат">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+    <div class="big"><span id="resNum">0</span><span id="resUnit">мм</span></div>
+    <p class="alt" id="resAlt" hidden></p>
+    <p class="formula" id="resFormula"></p>
+    <p class="hint" id="resHint">Нажмите, чтобы скопировать</p>
+  </section>
+
+  <section class="card settings">
+    <button type="button" class="set-head" id="setHead" aria-expanded="false">
+      <span>Настройки</span><span class="chev" id="chev">▾</span>
+    </button>
+    <div class="set-body" id="setBody" hidden>
+      <div class="set-row">
+        <span class="set-lab">Единица измерения результата по умолчанию</span>
+        <div class="seg" id="segUnit">
+          <button type="button" data-unit="mm">мм</button>
+          <button type="button" data-unit="cm">см</button>
+          <button type="button" data-unit="m">м</button>
+        </div>
+      </div>
+      <div class="set-row">
+        <span class="set-lab">Точность результата (знаков после запятой)</span>
+        <div class="seg" id="segPrec"></div>
+      </div>
+      <div class="set-row">
+        <div class="set-flex">
+          <span class="set-lab">Показывать альтернативную единицу</span>
+          <label class="switch">
+            <input type="checkbox" id="altChk" checked>
+            <span class="track"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button type="button" class="modal-close" id="modalClose" aria-label="Закрыть">✕</button>
+    <h2 id="modalTitle">Как пользоваться</h2>
+    <ol>
+      <li>Выберите режим расчёта.</li>
+      <li>Введите исходные размеры и масштаб.</li>
+      <li>Результат обновляется автоматически.</li>
+      <li>Изменяйте единицы измерения и точность в настройках.</li>
+      <li>Нажмите на результат, чтобы скопировать его.</li>
+    </ol>
+    <div class="author">
+      <p>Привет! 👋</p>
+      <p>Я сделал этот калькулятор специально для студентов, чтобы можно было быстро и удобно работать с масштабами.</p>
+      <p>Пользуйся бесплатно, без рекламы и ограничений. Хоть обсчитайся!</p>
+      <p>Если найдёшь ошибку или захочешь что-то предложить — пиши мне в Telegram: <a href="https://t.me/Coffe_01" target="_blank" rel="noopener">@Coffe_01</a></p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= ЯДРО РАСЧЁТОВ (без DOM, тестируется отдельно) ================= */
+
+  var UNIT = { mm: 1, cm: 10, m: 1000 };          // коэффициенты в миллиметры
+  var UL = { mm: 'мм', cm: 'см', m: 'м' };
+  var ORDER = ['m', 'cm', 'mm'];                   // от большой единицы к малой
+  var SCALES = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
+  var LS_KEY = 'archScaleCalc.v1';
+  var MAXV = 1e18;                                 // граница допустимого результата (в мм)
+
+  function parseNum(raw) {
+    var s = String(raw == null ? '' : raw).replace(/\s+/g, '').replace(',', '.');
+    if (s === '') return { st: 'empty' };
+    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return { st: 'nan' };
+    var v = Number(s);
+    if (!isFinite(v)) return { st: 'nan' };
+    return { st: 'ok', v: v };
+  }
+
+  function chkSize(p, mustBePositive) {
+    if (p.st === 'empty') return 'Введите значение';
+    if (p.st === 'nan') return 'Введите корректное число';
+    if (p.v < 0) return 'Размер не может быть отрицательным';
+    if (mustBePositive && p.v === 0) return 'Размер должен быть больше нуля';
+    return null;
+  }
+
+  function chkScale(p) {
+    if (p.st === 'empty') return 'Введите знаменатель масштаба';
+    if (p.st === 'nan') return 'Введите корректное число';
+    if (p.v === 0) return 'Масштаб не может быть нулём';
+    if (p.v < 0) return 'Масштаб не может быть отрицательным';
+    return null;
+  }
+
+  /* округление — только при отображении; лишние нули убираются */
+  function fmt(v, dec) {
+    if (!isFinite(v)) return '—';
+    if (v === 0) v = 0;
+    var s = v.toFixed(dec);
+    if (dec > 0 && s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s.replace('.', ',');
+  }
+
+  function fmtScale(v, dec) { return fmt(v, Math.max(dec || 0, 2)); }
+
+  function plain(x) {
+    if (x === 0) x = 0;
+    if (!isFinite(x)) return '—';
+    var a = Math.abs(x);
+    var s = (a >= 1e15 || (a > 0 && a < 1e-6)) ? x.toExponential(6) : String(x);
+    return s.replace('.', ',');
+  }
+
+  function isOk(v) { return isFinite(v) && Math.abs(v) < MAXV; }
+
+  /* соседняя единица для альтернативного представления */
+  function altUnitFor(main, mm) {
+    var others = ORDER.filter(function (u) { return u !== main; });
+    for (var i = 0; i < others.length; i++) {
+      if (Math.abs(mm / UNIT[others[i]]) >= 1) return others[i];
+    }
+    return others[others.length - 1];
+  }
+
+  function makeResult(mmVal, unitKey, formula, set) {
+    var out = {
+      display: fmt(mmVal / UNIT[unitKey], set.precision),
+      unit: UL[unitKey],
+      alt: ''
+    };
+    out.copy = out.display + ' ' + out.unit;
+    out.formula = 'Формула: ' + formula + out.display;
+    if (set.showAlt && mmVal !== 0) {
+      var au = altUnitFor(unitKey, mmVal);
+      var av = fmt(mmVal / UNIT[au], set.precision);
+      if (Number(av.replace(',', '.')) !== 0) out.alt = 'Дополнительно: ' + av + ' ' + UL[au];
+    }
+    return out;
+  }
+
+  /* mode: 1 чертёж→реальность, 2 реальность→чертёж, 3 смена масштаба, 4 определение масштаба
+     d: {draw, drawUnit, real, realUnit, s1, s2} — сырые строки и единицы
+     set: {unit, precision, showAlt}
+     возвращает {errors:{...}} либо {result:{display, unit, copy, alt, formula}} */
+  function core(mode, d, set) {
+    d = d || {};
+    set = set || {};
+    if (!(set.precision >= 0 && set.precision <= 6)) set.precision = 2;
+    if (!UNIT[set.unit]) set.unit = 'mm';
+    var errors = {}, result = null;
+    var u = set.unit;
+    function fail(k, m) { errors[k] = m; }
+    function broken() { return Object.keys(errors).length > 0; }
+
+    if (mode === 1) {
+      var p = parseNum(d.draw), s = parseNum(d.s1);
+      var e = chkSize(p, false); if (e) fail('draw', e);
+      e = chkScale(s); if (e) fail('s1', e);
+      if (!broken()) {
+        var mm = p.v * UNIT[d.drawUnit || 'mm'];
+        var r = mm * s.v;                                   /* R = D × N */
+        if (!isOk(r)) fail('draw', 'Слишком большое значение');
+        else result = makeResult(r, u, plain(mm / UNIT[u]) + ' × ' + plain(s.v) + ' = ', set);
+      }
+    } else if (mode === 2) {
+      var p2 = parseNum(d.real), s2 = parseNum(d.s1);
+      e = chkSize(p2, false); if (e) fail('real', e);
+      e = chkScale(s2); if (e) fail('s1', e);
+      if (!broken()) {
+        var rmm = p2.v * UNIT[d.realUnit || 'mm'];
+        var dm = rmm / s2.v;                                /* D = R / N */
+        if (!isOk(dm)) fail('real', 'Слишком большое значение');
+        else result = makeResult(dm, u, plain(rmm / UNIT[u]) + ' ÷ ' + plain(s2.v) + ' = ', set);
+      }
+    } else if (mode === 3) {
+      var p3 = parseNum(d.draw), sa = parseNum(d.s1), sb = parseNum(d.s2);
+      e = chkSize(p3, false); if (e) fail('draw', e);
+      e = chkScale(sa); if (e) fail('s1', e);
+      e = chkScale(sb); if (e) fail('s2', e);
+      if (!broken()) {
+        var d1 = p3.v * UNIT[d.drawUnit || 'mm'];
+        var d2 = d1 * sa.v / sb.v;                          /* D2 = D1 × N1 / N2 */
+        if (!isOk(d2)) fail('draw', 'Слишком большое значение');
+        else result = makeResult(d2, u, plain(d1 / UNIT[u]) + ' × ' + plain(sa.v) + ' ÷ ' + plain(sb.v) + ' = ', set);
+      }
+    } else if (mode === 4) {
+      var pd = parseNum(d.draw), pr = parseNum(d.real);
+      e = chkSize(pd, true); if (e) fail('draw', e);
+      e = chkSize(pr, true); if (e) fail('real', e);
+      if (!broken()) {
+        var dd = pd.v * UNIT[d.drawUnit || 'mm'];
+        var rr = pr.v * UNIT[d.realUnit || 'mm'];
+        var n = rr / dd;                                    /* N = R / D */
+        if (!isOk(n)) fail('real', 'Слишком большое значение');
+        else {
+          var ns = fmtScale(n, set.precision);              /* формат 1:N, без подгонки к стандартным */
+          result = {
+            display: '1:' + ns, unit: '', copy: '1:' + ns, alt: '',
+            formula: 'Формула: ' + plain(rr) + ' ÷ ' + plain(dd) + ' = ' + ns
+          };
+        }
+      }
+    }
+
+    if (broken()) return { errors: errors };
+    if (!result) return { errors: { draw: 'Введите значение' } };
+    return { result: result };
+  }
+
+  /* exposed for tests */
+  if (typeof window !== 'undefined') { window.ScaleCalcCore = core; window.ScaleCalcUnits = { UNIT: UNIT, SCALES: SCALES }; }
+
+  if (typeof document === 'undefined' || !document.getElementById) return;
+
+  /* ================= DOM / ИНТЕРФЕЙС ================= */
+  var $ = function (id) { return document.getElementById(id); };
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+
+  var settings = loadSettings();
+  var mode = 1;
+  var copyTimer = null;
+  var copyText = '';
+  var touched = { draw: false, real: false, s1: false, s2: false };
+
+  function loadSettings() {
+    var s = {};
+    try { s = JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch (e) { s = {}; }
+    return {
+      unit: UNIT[s.unit] ? s.unit : 'mm',
+      precision: (typeof s.precision === 'number' && s.precision >= 0 && s.precision <= 6) ? Math.round(s.precision) : 2,
+      showAlt: s.showAlt !== false,
+      open: !!s.open
+    };
+  }
+  function saveSettings() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(settings)); } catch (e) {}
+  }
+
+  /* ---- заполнение селектов масштабов ---- */
+  function fillScales() {
+    ['s1', 's2'].forEach(function (id) {
+      var sel = $(id), html = '';
+      SCALES.forEach(function (n) { html += '<option value="' + n + '">1:' + n + '</option>'; });
+      html += '<option value="custom">Свой масштаб…</option>';
+      sel.innerHTML = html;
+      sel.value = '100';
+    });
+  }
+
+  function buildPrecision() {
+    var html = '';
+    for (var i = 0; i <= 6; i++) html += '<button type="button" data-p="' + i + '">' + i + '</button>';
+    $('segPrec').innerHTML = html;
+  }
+
+  /* ---- режимы ---- */
+  function setMode(m) {
+    mode = m;
+    $('f-draw').hidden = !(m === 1 || m === 3 || m === 4);
+    $('f-real').hidden = !(m === 2 || m === 4);
+    $('f-scale1').hidden = !(m === 1 || m === 2 || m === 3);
+    $('f-scale2').hidden = (m !== 3);
+    $('l-draw').textContent = (m === 3) ? 'Исходный размер' : 'Размер на чертеже';
+    $('l-scale1').textContent = (m === 3) ? 'Исходный масштаб' : 'Масштаб';
+    each(document.querySelectorAll('.mode'), function (b) {
+      var on = Number(b.getAttribute('data-mode')) === m;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    recalc();
+  }
+
+  /* ---- чтение данных ---- */
+  function scaleRaw(selId, inpId) {
+    var sel = $(selId);
+    return sel.value === 'custom' ? $(inpId).value : sel.value;
+  }
+  function rawData() {
+    return {
+      draw: $('in-draw').value, drawUnit: $('u-draw').value,
+      real: $('in-real').value, realUnit: $('u-real').value,
+      s1: scaleRaw('s1', 's1c'), s2: scaleRaw('s2', 's2c')
+    };
+  }
+
+  function clearErrors() {
+    ['e-draw', 'e-real', 'e-scale1', 'e-scale2'].forEach(function (id) {
+      $(id).textContent = '';
+      $(id).hidden = true;
+    });
+  }
+
+  function recalc() {
+    clearErrors();
+    var out = core(mode, rawData(), settings);
+    if (out.errors) {
+      $('resultCard').hidden = true;
+      Object.keys(out.errors).forEach(function (k) {
+        if (!touched[k]) return;
+        var el = $('e-' + k);
+        if (el) { el.textContent = out.errors[k]; el.hidden = false; }
+      });
+      return;
+    }
+    var r = out.result;
+    $('resultCard').hidden = false;
+    $('resNum').textContent = r.display;
+    $('resUnit').textContent = r.unit;
+    $('resUnit').hidden = !r.unit;
+    $('resFormula').textContent = r.formula;
+    if (r.alt) { $('resAlt').textContent = r.alt; $('resAlt').hidden = false; }
+    else { $('resAlt').hidden = true; }
+    copyText = r.copy;
+    resetHint();
+  }
+
+  /* ---- копирование ---- */
+  function resetHint() {
+    if (copyTimer) { clearTimeout(copyTimer); copyTimer = null; }
+    var h = $('resHint');
+    h.textContent = 'Нажмите, чтобы скопировать';
+    h.classList.remove('ok');
+  }
+  function flashHint() {
+    var h = $('resHint');
+    h.textContent = 'Скопировано';
+    h.classList.add('ok');
+    if (copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(resetHint, 1500);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) {}
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  function doCopy(text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(flashHint, function () { fallbackCopy(text); flashHint(); });
+    } else {
+      fallbackCopy(text);
+      flashHint();
+    }
+  }
+
+  /* ---- настройки: UI ---- */
+  function applySettingsUI() {
+    each(document.querySelectorAll('#segUnit button'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-unit') === settings.unit);
+    });
+    each(document.querySelectorAll('#segPrec button'), function (b) {
+      b.classList.toggle('active', Number(b.getAttribute('data-p')) === settings.precision);
+    });
+    $('altChk').checked = settings.showAlt;
+    $('setBody').hidden = !settings.open;
+    $('setHead').setAttribute('aria-expanded', settings.open ? 'true' : 'false');
+    $('chev').textContent = settings.open ? '▴' : '▾';
+  }
+
+  /* ---- модальное окно инструкции ---- */
+  function openModal() { $('overlay').hidden = false; }
+  function closeModal() { $('overlay').hidden = true; }
+
+  /* ---- события ---- */
+  function bind() {
+    each(document.querySelectorAll('.mode'), function (b) {
+      b.addEventListener('click', function () { setMode(Number(b.getAttribute('data-mode'))); });
+    });
+
+    [['in-draw', 'draw'], ['in-real', 'real']].forEach(function (pair) {
+      var el = $(pair[0]);
+      el.addEventListener('input', function () {
+        touched[pair[1]] = true;
+        toggleClear(el);
+        recalc();
+      });
+    });
+
+    [['s1', 's1c', 's1'], ['s2', 's2c', 's2']].forEach(function (tr) {
+      var sel = $(tr[0]), inp = $(tr[1]);
+      sel.addEventListener('change', function () {
+        touched[tr[2]] = true;
+        $(tr[0] + 'c-wrap').hidden = sel.value !== 'custom';
+        if (sel.value === 'custom') inp.focus();
+        recalc();
+      });
+      inp.addEventListener('input', function () { touched[tr[2]] = true; toggleClear(inp); recalc(); });
+    });
+
+    ['u-draw', 'u-real'].forEach(function (id) {
+      $(id).addEventListener('change', recalc);
+    });
+
+    each(document.querySelectorAll('.clear'), function (b) {
+      b.addEventListener('click', function () {
+        var inp = $(b.getAttribute('data-for'));
+        inp.value = '';
+        toggleClear(inp);
+        recalc();
+        inp.focus();
+      });
+    });
+
+    $('resultCard').addEventListener('click', function () { doCopy(copyText); });
+
+    $('setHead').addEventListener('click', function () {
+      settings.open = !settings.open;
+      applySettingsUI();
+      saveSettings();
+    });
+    each(document.querySelectorAll('#segUnit button'), function (b) {
+      b.addEventListener('click', function () {
+        settings.unit = b.getAttribute('data-unit');
+        applySettingsUI(); saveSettings(); recalc();
+      });
+    });
+    $('segPrec').addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button') : null;
+      if (!b || !b.getAttribute('data-p')) return;
+      settings.precision = Number(b.getAttribute('data-p'));
+      applySettingsUI(); saveSettings(); recalc();
+    });
+    $('altChk').addEventListener('change', function () {
+      settings.showAlt = $('altChk').checked;
+      saveSettings(); recalc();
+    });
+
+    $('infoBtn').addEventListener('click', openModal);
+    $('modalClose').addEventListener('click', closeModal);
+    $('overlay').addEventListener('click', function (e) { if (e.target === $('overlay')) closeModal(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  }
+
+  function toggleClear(inp) {
+    var btn = document.querySelector('.clear[data-for="' + inp.id + '"]');
+    if (btn) btn.hidden = (inp.value === '');
+  }
+
+  /* ---- Telegram Mini App ---- */
+  function tgInit() {
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        var tg = window.Telegram.WebApp;
+        if (typeof tg.ready === 'function') tg.ready();
+        if (typeof tg.expand === 'function') tg.expand();
+        if (typeof tg.setHeaderColor === 'function') tg.setHeaderColor('#171522');
+      }
+    } catch (e) {}
+  }
+
+  /* ---- старт ---- */
+  fillScales();
+  buildPrecision();
+  applySettingsUI();
+  bind();
+  setMode(1);
+  tgInit();
+})();
+</script>
+</body>
+</html>
